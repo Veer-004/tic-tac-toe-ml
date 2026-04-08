@@ -1,0 +1,165 @@
+## 📅 TIME CONFIGURATION
+
+* Date Range: 2025-03-01 to 2025-03-31
+* Granularity: Hourly
+* Behavior:
+
+  * Weekdays → higher activity
+  * Weekends → lower activity
+  * Business hours (08:00–20:00) → peak usage
+
+---
+
+## 📊 REQUIRED COLUMNS (25 TOTAL)
+
+1. event_timestamp (datetime)
+
+2. cloud_provider
+   Values: AWS (50%), Azure (30%), GCP (20%)
+
+3. account_id
+   Values: ACC_1001 to ACC_1010
+
+4. service_name
+   Compute: EC2, VirtualMachine, ComputeEngine
+   Storage: S3, BlobStorage, CloudStorage
+   Serverless: Lambda, Functions
+   Database: RDS, BigQuery
+   Network: CloudFront
+
+5. operation
+   RunInstance, StopInstance, Read, Write, DataTransfer, Invoke, Backup
+
+6. instance_type
+   t2.micro, t3.small, t3.medium, t3.large, m5.large, c5.xlarge
+
+7. resource_id
+   Format: res_XXXXX (random 5 digits)
+
+8. resource_type
+   VM, Storage, Database, CDN, Function
+   (MUST align with service_name)
+
+9. region
+   us-east-1, us-west-2, eu-west-1, ap-south-1
+
+10. resource_state
+    running (85%), stopped (15%)
+
+11. usage_quantity
+    Range: 0–1000
+
+* Compute → 50–500
+* Storage → 200–1000
+* Serverless → 0–100
+
+12. cpu_utilization (%)
+    Range: 0–100
+
+* Normal → 40–80
+* Spike → 80–100
+* Zombie → 0–5
+
+13. network_out
+    Range: 0–5000
+
+* Normal → 100–500
+* Egress anomaly → 2000–5000
+
+14. unit_price
+    Range: 0.01–0.5
+
+* Based on instance_type (smaller = cheaper)
+
+15. cost
+    MUST follow:
+    cost = usage_quantity × unit_price
+
+* Spike → 3x–10x
+* Prepayment → very high one-time cost
+
+16. pricing_model
+    On-Demand (60%), Reserved (30%), Spot (10%)
+
+17. payment_type
+    pay_as_you_go, upfront
+    (upfront used in prepayment scenarios)
+
+18. team
+    Backend, Frontend, Data, AI/ML, DevOps
+
+19. project
+    Project_A, Project_B, Project_C
+
+20. environment
+    prod (60%), staging (25%), dev (15%)
+
+21. auto_scaling_event
+    1 if cpu_utilization > 75 else 0
+
+22. deployment_event
+    Binary (5–10% probability)
+
+23. failure_event
+    Binary (2–3% probability)
+
+---
+
+## 🚨 ANOMALY DESIGN (CRITICAL)
+
+24. scenario_type
+    Values:
+    normal, spike, drift, egress, zombie, prepayment
+
+Distribution:
+
+* normal → 70%
+* remaining → distributed across anomalies
+
+Each scenario must follow strict logic:
+
+* spike:
+  sudden increase in usage + cost (3x–10x)
+
+* drift:
+  gradual increase over time (trend-based, not random)
+
+* egress:
+  network_out increases significantly
+  cpu_utilization remains stable
+
+* zombie:
+  high cost but cpu_utilization ≈ 0 and network_out ≈ 0
+
+* prepayment:
+  one-time very high cost
+  payment_type = upfront
+  followed by normal/lower cost
+
+25. anomaly_injection_flag
+    0 → normal
+    1 → anomaly
+    (MUST match scenario_type)
+
+---
+
+## ⚠️ IMPORTANT RULES (STRICT)
+
+1. DO NOT generate independent random values
+   → Maintain relationships between:
+
+   * cost, usage_quantity, unit_price
+   * cpu_utilization and usage
+   * network_out and egress scenarios
+
+2. Maintain temporal patterns:
+
+   * lower values on weekends
+   * peaks during business hours
+
+3. Ensure consistency:
+
+   * resource_type must match service_name
+   * instance_type must influence cost
+
+4. Inject anomalies realistically (rare but impactful)
